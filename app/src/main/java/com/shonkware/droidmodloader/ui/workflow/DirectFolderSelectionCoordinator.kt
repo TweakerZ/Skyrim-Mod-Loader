@@ -165,6 +165,7 @@ internal class DirectFolderSelectionCoordinator(
             FolderPickMode.NewProfileDataFolder -> "Choose Data Folder"
             FolderPickMode.ActiveGameRootFolder -> "Choose Game Root Folder"
             FolderPickMode.ArchiveLibraryFolder -> "Choose Archive Library Folder"
+            FolderPickMode.StagingFolder -> "Choose Mod Storage Folder"
         }
     }
 }

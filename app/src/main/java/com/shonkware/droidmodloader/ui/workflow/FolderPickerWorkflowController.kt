@@ -12,7 +12,8 @@ internal class FolderPickerWorkflowController(
     private val appendLog: (String) -> Unit,
     private val saveFirstSetupGameInstallation: (ResolvedGameInstallation) -> Unit = {},
     private val saveActiveGameInstallation: (ResolvedGameInstallation) -> Unit = {},
-    private val setNewProfileGameInstallation: (ResolvedGameInstallation) -> Unit = {}
+    private val setNewProfileGameInstallation: (ResolvedGameInstallation) -> Unit = {},
+    private val saveStagingFolderPath: (String) -> Unit = {}
 ) {
 
     fun handlePickedFolder(
@@ -42,6 +43,11 @@ internal class FolderPickerWorkflowController(
                 FolderPickMode.ArchiveLibraryFolder -> {
                     saveArchiveLibraryPath(path)
                     appendLog("Selected Archive Library folder.")
+                }
+
+                FolderPickMode.StagingFolder -> {
+                    saveStagingFolderPath(path)
+                    appendLog("Selected Mod Storage folder.")
                 }
 
                 FolderPickMode.FirstSetupGameFolder,

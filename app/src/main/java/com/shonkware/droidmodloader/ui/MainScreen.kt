@@ -124,6 +124,8 @@ data class DashboardUiState(
     val archiveBrowserState: ArchiveBrowserUiState = ArchiveBrowserUiState(),
     val allFilesAccessRequired: Boolean = false,
     val allFilesAccessGranted: Boolean = true,
+    val stagingFolderSetupRequired: Boolean = false,
+    val stagingFolderPath: String = "",
     val showDirectFolderBrowser: Boolean = false,
     val directFolderBrowserTitle: String = "Choose Folder",
     val directFolderBrowserRequiresWritable: Boolean = false,
@@ -227,6 +229,8 @@ data class DashboardActions(
     val onConfirmForceFullRedeploy: () -> Unit = {},
     val onCancelForceFullRedeploy: () -> Unit = {},
     val onRequestAllFilesAccess: () -> Unit = {},
+    val onOpenStagingFolderPicker: () -> Unit = {},
+    val onDismissStagingFolderSetup: () -> Unit = {},
     val onDirectFolderBrowserOpenPath: (String) -> Unit = {},
     val onDirectFolderBrowserNavigateUp: () -> Unit = {},
     val onDirectFolderBrowserSelectCurrent: () -> Unit = {},
@@ -417,6 +421,20 @@ private fun MainDashboardScreen(
 
         SuiteDetailRow("Version", state.versionLabel)
 
+        SuiteDetailRow(
+            "Mod storage",
+            state.stagingFolderPath.ifBlank { "App storage" }
+        )
+
+        DmlButtons.Secondary(
+            text = "Change mod storage folder",
+            onClick = {
+                settingsVisible = false
+                actions.onOpenStagingFolderPicker()
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
         DmlButtons.Secondary(
             text = "App info & developer options",
             onClick = {
@@ -471,6 +489,14 @@ fun DroidModLoaderScreen(
             onNavigateUp = actions.onDirectFolderBrowserNavigateUp,
             onSelectCurrent = actions.onDirectFolderBrowserSelectCurrent,
             onCancel = actions.onDirectFolderBrowserCancel
+        )
+    }
+
+    if (!state.showDirectFolderBrowser && state.stagingFolderSetupRequired) {
+        StagingFolderSetupDialog(
+            currentPath = state.stagingFolderPath,
+            onChooseFolder = actions.onOpenStagingFolderPicker,
+            onDismiss = actions.onDismissStagingFolderSetup
         )
     }
 

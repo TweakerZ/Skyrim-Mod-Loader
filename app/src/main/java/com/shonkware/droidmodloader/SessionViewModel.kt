@@ -69,6 +69,7 @@ import com.shonkware.droidmodloader.engine.io.ArchiveImportFileStore
 import com.shonkware.droidmodloader.engine.io.ProfileStoragePaths
 import com.shonkware.droidmodloader.engine.io.LegacyProfileStorageMigrator
 import com.shonkware.droidmodloader.engine.io.SessionLogWriter
+import com.shonkware.droidmodloader.engine.io.StagingStorageMigrator
 import com.shonkware.droidmodloader.ui.workflow.ProfileWorkflowController
 import com.shonkware.droidmodloader.ui.workflow.ProfileManagementWorkflow
 import com.shonkware.droidmodloader.ui.workflow.ProfileSwitchEngineAdapter
@@ -124,6 +125,7 @@ import com.shonkware.droidmodloader.engine.storage.AllFilesAccessPolicy
 import com.shonkware.droidmodloader.engine.storage.DirectFolderBrowser
 import com.shonkware.droidmodloader.engine.storage.DirectPathValidator
 import com.shonkware.droidmodloader.engine.storage.DirectStorageRootProvider
+import com.shonkware.droidmodloader.engine.storage.StagingFolderPreferences
 import com.shonkware.droidmodloader.engine.factory.ProfileScopedEngineFactory
 import com.shonkware.droidmodloader.ui.workflow.InstallReplacementRecoveryEngineAdapter
 import com.shonkware.droidmodloader.ui.workflow.InstallReplacementStartupWorkflow
@@ -264,6 +266,65 @@ internal class SessionViewModel @JvmOverloads constructor(
     private fun getExternalFilesDir(type: String?) = applicationContext.getExternalFilesDir(type)
     private fun getSharedPreferences(name: String, mode: Int) = applicationContext.getSharedPreferences(name, mode)
 
+    private val stagingFolderPreferences by lazy {
+        StagingFolderPreferences(
+            getSharedPreferences(StagingFolderPreferences.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        )
+    }
+
+    /** True once the user dismissed the storage-folder prompt for this session. */
+    private var stagingPromptDismissed = false
+
+    /** The user-chosen SML data root, or null while app-private storage is still in use. */
+    private fun stagingRootOrNull(): File? =
+        stagingFolderPreferences.getStagingRootPath()?.let(::File)
+
+    /** Base for external-style data: state, downloads, deploy target and logs. */
+    private fun dataBaseDir(): File? = stagingRootOrNull() ?: getExternalFilesDir(null)
+
+    /** Base for internal-style data: staged mods, legacy mods and operation history. */
+    private fun internalBaseDir(): File = stagingRootOrNull() ?: filesDir
+
+    private fun refreshStagingFolderState() {
+        val rootPath = stagingFolderPreferences.getStagingRootPath().orEmpty()
+        stagingFolderPath = rootPath
+        stagingFolderSetupRequired =
+            allFilesAccessManager.isGranted() && rootPath.isBlank() && !stagingPromptDismissed
+    }
+
+    private fun dismissStagingFolderSetup() {
+        stagingPromptDismissed = true
+        stagingFolderSetupRequired = false
+    }
+
+    private val stagingStorageMigrator by lazy {
+        StagingStorageMigrator(
+            internalBaseDirProvider = { filesDir },
+            externalBaseDirProvider = { getExternalFilesDir(null) },
+            appendLog = { message -> operationReporter.appendLog(message) },
+            appendError = { message, throwable ->
+                operationReporter.appendError(message, throwable)
+            }
+        )
+    }
+
+    private fun saveStagingFolderPath(path: String) {
+        val newRoot = File(path)
+        val previousRoot = stagingFolderPreferences.getStagingRootPath()?.let(::File)
+        stagingStorageMigrator.migrateInto(newRoot, previousRoot)
+        stagingFolderPreferences.saveStagingRootPath(newRoot.absolutePath)
+
+        runOnUiThread {
+            stagingPromptDismissed = true
+            refreshStagingFolderState()
+            operationReporter.appendLog("Mod storage folder set to ${newRoot.absolutePath}")
+        }
+
+        // Rebuild the engine graph against the new location so the dashboard and
+        // mod library read the data that was just moved.
+        dashboardRefreshCoordinator.refresh()
+    }
+
     private fun runOnUiThread(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else mainHandler.post { action() }
     }
@@ -295,6 +356,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                     FolderPickMode.ArchiveLibraryFolder -> activeProfileId
                         ?.let(archiveFolderPreferences::getSelectedFolderPath)
                         .orEmpty()
+                    FolderPickMode.StagingFolder -> stagingFolderPreferences.getStagingRootPath().orEmpty()
                 }
             },
             requestAllFilesAccess = { settingsRequested = true },
@@ -314,14 +376,19 @@ internal class SessionViewModel @JvmOverloads constructor(
                 folderPickerWorkflowController.handlePickedGameInstallation(mode, installation)
             },
             selectionScopeProvider = { mode ->
-                FolderSelectionScope(
-                    activeProfileId,
-                    when (mode) {
-                        FolderPickMode.FirstSetupGameFolder, FolderPickMode.FirstSetupDataFolder -> setupGameId
-                        FolderPickMode.NewProfileGameFolder, FolderPickMode.NewProfileDataFolder -> newProfileGameId
-                        else -> selectedGameId
-                    }
-                )
+                when (mode) {
+                    FolderPickMode.StagingFolder -> FolderSelectionScope(null, "staging")
+                    else -> FolderSelectionScope(
+                        activeProfileId,
+                        when (mode) {
+                            FolderPickMode.FirstSetupGameFolder,
+                            FolderPickMode.FirstSetupDataFolder -> setupGameId
+                            FolderPickMode.NewProfileGameFolder,
+                            FolderPickMode.NewProfileDataFolder -> newProfileGameId
+                            else -> selectedGameId
+                        }
+                    )
+                }
             }
         )
     }
@@ -658,9 +725,11 @@ internal class SessionViewModel @JvmOverloads constructor(
     }
 
     private val sessionLogWriter by lazy {
-        SessionLogWriter { getExternalFilesDir(null) }
+        SessionLogWriter { dataBaseDir() }
     }
-    private val operationHistory by lazy { OperationHistoryRepository(File(filesDir, "operation-history.json")) }
+    private val operationHistory by lazy {
+        OperationHistoryRepository(File(internalBaseDir(), "operation-history.json"))
+    }
     private var historyReported = false
 
     private fun loadAndReportOperationHistory() {
@@ -1141,7 +1210,7 @@ internal class SessionViewModel @JvmOverloads constructor(
                 activityThreadRunner.runOnUiThreadBlocking { showProfileDialog = false }
             },
             deleteProfileStorage = { profileId ->
-                val externalBaseDir = getExternalFilesDir(null)
+                val externalBaseDir = dataBaseDir()
                 if (externalBaseDir == null) {
                     operationReporter.appendError(
                         "Could not delete profile files: external files directory is null."
@@ -1243,7 +1312,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                         newProfileDataPathText = installation.dataPath
                     }
                 }
-            }
+            },
+            saveStagingFolderPath = ::saveStagingFolderPath
         )
     }
     private val dashboardRefreshWorkflow = DashboardRefreshWorkflow()
@@ -1258,7 +1328,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             selectedGameIdProvider = { selectedGameId },
             simulatedDataTargetPathProvider = {
                 File(
-                    getExternalFilesDir(null),
+                    dataBaseDir(),
                     "deploy_target/profiles/${profileStoragePaths.getActiveProfileStorageKey()}/$selectedGameId/Data"
                 ).absolutePath
             },
@@ -1397,13 +1467,13 @@ internal class SessionViewModel @JvmOverloads constructor(
             }
         )
     }
-    private val profileStoragePaths by lazy {
-        ProfileStoragePaths(
-            filesDir = filesDir,
+    // Rebuilt on every access so the paths follow a newly chosen staging folder.
+    private val profileStoragePaths: ProfileStoragePaths
+        get() = ProfileStoragePaths(
+            filesDir = internalBaseDir(),
             activeProfileIdProvider = { activeProfileId },
             selectedGameIdProvider = { selectedGameId }
         )
-    }
 
     private fun captureProfileContext(): Pair<String?, GameConfigurationInput> = captureOnUiThread {
         activeProfileId to GameConfigurationInput(
@@ -1422,9 +1492,9 @@ internal class SessionViewModel @JvmOverloads constructor(
             val gameId = configuration.selectedGameId
             return ProfileScopedEngineFactory(
                 appContext = applicationContext,
-                externalFilesDirProvider = { getExternalFilesDir(null) },
+                externalFilesDirProvider = { dataBaseDir() },
                 profileStoragePaths = ProfileStoragePaths(
-                    filesDir = filesDir,
+                    filesDir = internalBaseDir(),
                     activeProfileIdProvider = { profileId },
                     selectedGameIdProvider = { gameId }
                 ),
@@ -1434,7 +1504,7 @@ internal class SessionViewModel @JvmOverloads constructor(
         }
     private val profileRepositoryFactory by lazy {
         ProfileRepositoryFactory(
-            externalFilesDirProvider = { getExternalFilesDir(null) },
+            externalFilesDirProvider = { dataBaseDir() },
             appendError = { message -> operationReporter.appendError(message) }
         )
     }
@@ -1473,8 +1543,8 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     private val legacyProfileStorageMigrator by lazy {
         LegacyProfileStorageMigrator(
-            filesDir = filesDir,
-            externalFilesDirProvider = { getExternalFilesDir(null) },
+            filesDir = internalBaseDir(),
+            externalFilesDirProvider = { dataBaseDir() },
             activeProfileIdProvider = { activeProfileId },
             profileStoragePaths = profileStoragePaths,
             appendLog = { message -> operationReporter.appendLog(message) },
@@ -1485,7 +1555,7 @@ internal class SessionViewModel @JvmOverloads constructor(
 
     private val archiveImportFileStore by lazy {
         ArchiveImportFileStore(
-            externalFilesDirProvider = { getExternalFilesDir(null) },
+            externalFilesDirProvider = { dataBaseDir() },
             appendError = { message -> operationReporter.appendError(message) },
             contentResolver = applicationContext.contentResolver
         )
@@ -1698,9 +1768,9 @@ internal class SessionViewModel @JvmOverloads constructor(
             val gameId = selectedGameId
             val factory = ProfileScopedEngineFactory(
                 appContext = applicationContext,
-                externalFilesDirProvider = { getExternalFilesDir(null) },
+                externalFilesDirProvider = { dataBaseDir() },
                 profileStoragePaths = ProfileStoragePaths(
-                    filesDir = filesDir,
+                    filesDir = internalBaseDir(),
                     activeProfileIdProvider = { profileId },
                     selectedGameIdProvider = { gameId }
                 ),
@@ -1818,6 +1888,7 @@ internal class SessionViewModel @JvmOverloads constructor(
             onMovePendingPluginUp = { movePendingEspPluginUp(it) },
             onMovePendingPluginDown = { movePendingEspPluginDown(it) },
             onSaveEspOrder = { savePendingEspOrder() },
+            dismissStagingFolderSetup = ::dismissStagingFolderSetup,
         ).build(
             shareLogs = shareLogs,
             requestAllFilesAccess = requestAllFilesAccess,
@@ -1853,8 +1924,8 @@ internal class SessionViewModel @JvmOverloads constructor(
     private fun inspectStorage() {
         runSessionOperation(refreshArchives = false, preserveHealthEvidence = true) {
             val context = checkNotNull(admittedOperationContext.get())
-            val factory = ProfileScopedEngineFactory(applicationContext, { getExternalFilesDir(null) },
-                ProfileStoragePaths(filesDir, { context.profileId }, { context.gameId }), { context.gameId },
+            val factory = ProfileScopedEngineFactory(applicationContext, { dataBaseDir() },
+                ProfileStoragePaths(internalBaseDir(), { context.profileId }, { context.gameId }), { context.gameId },
                 { message -> operationReporter.appendError(message) })
             val engine = checkNotNull(factory.create(prepareDirectories = false)) { "Storage engine is unavailable." }
             val observedAtMillis = System.currentTimeMillis()
@@ -1912,10 +1983,10 @@ internal class SessionViewModel @JvmOverloads constructor(
         runSessionOperation(requireNoPendingInstaller = true) {
             operationReporter.beginOperation("Verifying old SML archive copies...")
             check(allFilesAccessManager.isGranted()) { "All-files access is required to verify originals." }
-            val base = checkNotNull(getExternalFilesDir(null)) { "External files directory is unavailable." }
+            val base = checkNotNull(dataBaseDir()) { "External files directory is unavailable." }
             val result = LegacyArchiveCleanup(
                 base,
-                filesDir,
+                internalBaseDir(),
                 selectedFolders = archiveFolderPreferences::selectedFoldersForCleanup,
                 report = operationReporter::appendLog
             ).clean()
@@ -1968,7 +2039,10 @@ internal class SessionViewModel @JvmOverloads constructor(
         )
     }
 
-    fun refreshAccessState() = directFolderSelectionCoordinator.refreshAccessState()
+    fun refreshAccessState() {
+        directFolderSelectionCoordinator.refreshAccessState()
+        refreshStagingFolderState()
+    }
 
     fun onResume() {
         refreshAccessState()

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shonkware.droidmodloader.engine.model.PluginEntry
@@ -80,7 +81,9 @@ fun PluginRow(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (plugin.locked) Modifier.alpha(0.45f) else Modifier),
         colors = DmlDefaults.raisedCardColors(),
         border = BorderStroke(1.dp, DmlColors.BorderDim)
     ) {

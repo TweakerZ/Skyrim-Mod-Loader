@@ -97,6 +97,8 @@ interface MainActivityUiState {
     var fullscreenPanel: FullscreenPanel
     var showArchiveFolderSetupDialog: Boolean
     var archiveBrowserState: ArchiveBrowserUiState
+    var stagingFolderSetupRequired: Boolean
+    var stagingFolderPath: String
     var overwriteEntries: List<OverwriteEntry>
     var showOverwriteDialog: Boolean
     var overwriteBaselineExists: Boolean
@@ -239,6 +241,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
     override var fullscreenPanel by mutableStateOf(FullscreenPanel.NONE)
     override var showArchiveFolderSetupDialog by mutableStateOf(false)
     override var archiveBrowserState by mutableStateOf(ArchiveBrowserUiState())
+    override var stagingFolderSetupRequired by mutableStateOf(false)
+    override var stagingFolderPath by mutableStateOf("")
     override var overwriteEntries by mutableStateOf<List<OverwriteEntry>>(emptyList())
     override var showOverwriteDialog by mutableStateOf(false)
     override var overwriteBaselineExists by mutableStateOf(false)
@@ -367,6 +371,8 @@ internal class MutableMainActivityUiState : MainActivityUiState {
             showForceFullRedeployConfirmDialog = showForceFullRedeployConfirmDialog,
             showArchiveFolderSetupDialog = showArchiveFolderSetupDialog,
             archiveBrowserState = archiveBrowserState,
+            stagingFolderSetupRequired = stagingFolderSetupRequired,
+            stagingFolderPath = stagingFolderPath,
             allFilesAccessRequired = allFilesAccessRequired,
             allFilesAccessGranted = directFolderState.allFilesAccessGranted,
             showDirectFolderBrowser = directFolderState.showBrowser,

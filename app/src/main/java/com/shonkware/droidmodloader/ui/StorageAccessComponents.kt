@@ -28,3 +28,40 @@ fun AllFilesAccessDialog(
         }
     )
 }
+
+@Composable
+fun StagingFolderSetupDialog(
+    currentPath: String,
+    onChooseFolder: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Choose Mod Storage Folder")
+        },
+        text = {
+            Text(
+                if (currentPath.isBlank()) {
+                    "Skyrim Mod Loader keeps mods, profiles, archives and deployment data in " +
+                        "one folder. Choose a folder on shared storage, such as a Skyrim folder " +
+                        "or an SD card, so it is easy to find and back up. Existing data is " +
+                        "moved into that folder."
+                } else {
+                    "Mod storage folder:\n$currentPath\n\nChoose a different folder to move your " +
+                        "mods, profiles and archives there."
+                }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onChooseFolder) {
+                Text("Choose Folder")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Not Now")
+            }
+        }
+    )
+}

@@ -37,6 +37,7 @@ internal class DashboardActionBindings(
     private val onMovePendingPluginUp: (String) -> Unit = {},
     private val onMovePendingPluginDown: (String) -> Unit = {},
     private val onSaveEspOrder: () -> Unit = {},
+    private val dismissStagingFolderSetup: () -> Unit = {},
     private val openCompanionTool: (String) -> Unit = {},
     private val openCompanionToolPage: (String) -> Unit = {},
 
@@ -189,6 +190,10 @@ internal class DashboardActionBindings(
                 state.showForceFullRedeployConfirmDialog = false
             },
             onRequestAllFilesAccess = requestAllFilesAccess,
+            onOpenStagingFolderPicker = {
+                directFolderSelectionCoordinator.open(FolderPickMode.StagingFolder)
+            },
+            onDismissStagingFolderSetup = dismissStagingFolderSetup,
             onDirectFolderBrowserOpenPath = directFolderSelectionCoordinator::openPath,
             onDirectFolderBrowserNavigateUp = directFolderSelectionCoordinator::navigateUp,
             onDirectFolderBrowserSelectCurrent = directFolderSelectionCoordinator::selectCurrent,

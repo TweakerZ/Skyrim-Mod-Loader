@@ -31,7 +31,13 @@ class GamePluginRulesTest {
             assertEquals(expectedRank, rule.orderRank)
 
             val isBaseOrDlc = listOf("base_game", "official_dlc").contains(rule.sourceType)
-            assertTrue("$pluginName should be locked", rule.locked)
+            // Only the five core game/DLC plugins are locked in place; the
+            // optional High Resolution Texture Pack plugins stay moveable.
+            assertEquals(
+                "$pluginName lock state",
+                expectedRank <= 5,
+                rule.locked
+            )
             assertTrue(
                 "$pluginName should be enabled by default",
                 rule.defaultEnabled

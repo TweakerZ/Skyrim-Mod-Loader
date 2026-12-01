@@ -89,6 +89,7 @@ class SecondScreenPluginPresentation(
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(12, 12, 12, 12)
+            alpha = if (plugin.locked) 0.45f else 1f
 
             addView(
                 TextView(context).apply {
