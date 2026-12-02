@@ -1,5 +1,7 @@
 package com.shonkware.droidmodloader.engine.plugins
 
+import com.shonkware.droidmodloader.engine.model.PluginEntry
+
 data class OfficialPluginRule(
     val pluginName: String,
     val sourceType: String,
@@ -15,6 +17,32 @@ class GamePluginRules {
         return getOfficialRules(gameId).firstOrNull {
             it.pluginName.lowercase() == lower
         }
+    }
+
+    /**
+     * Re-derives the source type and lock state of official plugins from the
+     * game's rules. The saved plugin list is not a reliable source for these
+     * values, so they are recomputed from the plugin name every time the list
+     * is shown. Only the named base-game and official DLC plugins are locked;
+     * every other plugin is returned unchanged.
+     */
+    fun applyOfficialRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> {
+        if (gameId.isBlank()) return plugins
+        return plugins.map { plugin ->
+            val rule = findRule(gameId, plugin.pluginName) ?: return@map plugin
+            plugin.copy(
+                sourceType = rule.sourceType,
+                sourceModName = officialSourceLabel(rule.sourceType) ?: plugin.sourceModName,
+                locked = rule.locked
+            )
+        }
+    }
+
+    private fun officialSourceLabel(sourceType: String): String? = when (sourceType) {
+        "base_game" -> "Base Game"
+        "official_dlc" -> "Official DLC"
+        "ttw_core" -> "TTW Core"
+        else -> null
     }
 
     private fun getOfficialRules(gameId: String): List<OfficialPluginRule> {

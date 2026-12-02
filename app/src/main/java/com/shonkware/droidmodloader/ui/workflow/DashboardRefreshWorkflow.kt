@@ -14,6 +14,8 @@ internal interface DashboardRefreshEngine {
     fun getCurrentMods(): List<Mod>
     fun getCurrentPlugins(): List<PluginEntry>
     fun getCurrentPluginsWithPortFolder(portFolderPath: String?): List<PluginEntry>
+    /** Re-derives official-plugin lock/source flags from the game's rules. */
+    fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> = plugins
     fun hasSavedState(): Boolean
     fun buildDeploymentHealth(profileId: String, gameId: String, observation: ScopedIntegrityObservation?,
         contentIndexes: Map<String, ModContentIndex>): DeploymentHealth
@@ -28,6 +30,8 @@ internal class DashboardRefreshEngineAdapter(
     override fun getCurrentPlugins(): List<PluginEntry> = engine.getCurrentPlugins()
     override fun getCurrentPluginsWithPortFolder(portFolderPath: String?): List<PluginEntry> =
         engine.getCurrentPluginsWithPortFolder(portFolderPath)
+    override fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> =
+        engine.applyOfficialPluginRules(gameId, plugins)
     override fun hasSavedState(): Boolean = engine.hasSavedState()
     override fun buildDeploymentHealth(profileId: String, gameId: String, observation: ScopedIntegrityObservation?,
         contentIndexes: Map<String, ModContentIndex>) = engine.buildDeploymentHealth(profileId, gameId, observation, contentIndexes)
@@ -56,7 +60,10 @@ internal class DashboardRefreshWorkflow {
         portFolderPath: String? = null
     ): DashboardRefreshResult {
         val mods = engine.getCurrentMods().sortedBy { it.priority }
-        val plugins = engine.getCurrentPluginsWithPortFolder(portFolderPath)
+        val plugins = engine.applyOfficialPluginRules(
+            selectedGameId,
+            engine.getCurrentPluginsWithPortFolder(portFolderPath)
+        )
         val installedCount = mods.size
         val enabledCount = mods.count { it.enabled }
         val stateSourceText = when {

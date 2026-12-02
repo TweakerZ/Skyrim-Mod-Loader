@@ -248,6 +248,8 @@ class ModEngine(
     fun getCurrentPlugins(): List<PluginEntry> = pluginManagementService.getCurrentPlugins()
     fun getCurrentPluginsWithPortFolder(portFolderPath: String?): List<PluginEntry> =
         pluginManagementService.getCurrentPluginsWithPortFolder(portFolderPath)
+    fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> =
+        pluginManagementService.applyOfficialPluginRules(gameId, plugins)
     fun clearPluginList() = pluginManagementService.clearPluginList()
     fun savePlugins(plugins: List<PluginEntry>) = pluginManagementService.savePlugins(plugins)
     fun saveCurrentPlugins(plugins: List<PluginEntry>) = pluginManagementService.saveCurrentPlugins(plugins)

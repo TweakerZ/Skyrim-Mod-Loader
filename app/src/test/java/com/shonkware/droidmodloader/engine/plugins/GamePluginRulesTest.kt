@@ -1,5 +1,6 @@
 package com.shonkware.droidmodloader.engine.plugins
 
+import com.shonkware.droidmodloader.engine.model.PluginEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -107,4 +108,56 @@ class GamePluginRulesTest {
         assertNull(rules.findRule("fallout_nv", "FalloutNV.esm"))
         assertNull(rules.findRule("oblivion", "Oblivion.esm"))
     }
+
+    @Test
+    fun `applyOfficialRules locks the five core files and leaves texture packs movable`() {
+        val plugins = listOf(
+            plugin("Skyrim.esm"),
+            plugin("Update.esm"),
+            plugin("Dawnguard.esm"),
+            plugin("HearthFires.esm"),
+            plugin("Dragonborn.esm"),
+            plugin("HighResTexturePack01.esp"),
+            plugin("ExampleMod.esp")
+        )
+
+        val applied = rules.applyOfficialRules("skyrim_le", plugins)
+
+        // The five base-game/DLC files are locked with their official source.
+        applied.take(5).forEach { plugin ->
+            assertTrue("${plugin.pluginName} should be locked", plugin.locked)
+            assertTrue(
+                "${plugin.pluginName} should be an official source",
+                plugin.sourceType == "base_game" || plugin.sourceType == "official_dlc"
+            )
+        }
+        // Optional texture packs and ordinary mods stay editable.
+        applied.drop(5).forEach { plugin ->
+            assertFalse("${plugin.pluginName} should stay movable", plugin.locked)
+        }
+        assertEquals("managed_mod", applied.last().sourceType)
+    }
+
+    @Test
+    fun `applyOfficialRules is case insensitive and preserves unrelated plugins`() {
+        val applied = rules.applyOfficialRules(
+            "skyrim_le",
+            listOf(plugin("skyrim.ESM"), plugin("MyMod.esp"))
+        )
+
+        assertTrue(applied[0].locked)
+        assertEquals("base_game", applied[0].sourceType)
+        assertFalse(applied[1].locked)
+        assertEquals("MyMod.esp", applied[1].pluginName)
+    }
+
+    private fun plugin(name: String) = PluginEntry(
+        normalizedPath = name.lowercase(),
+        pluginName = name,
+        sourceModId = "stub",
+        sourceModName = "stub",
+        enabled = true,
+        priority = 1,
+        pluginType = if (name.endsWith(".esm", ignoreCase = true)) "esm" else "esp"
+    )
 }

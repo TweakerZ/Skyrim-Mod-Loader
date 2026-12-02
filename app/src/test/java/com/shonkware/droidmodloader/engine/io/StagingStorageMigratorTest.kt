@@ -121,4 +121,48 @@ class StagingStorageMigratorTest {
         assertEquals("plugins", File(root, "state/profiles/default/plugins.json").readText())
         assertTrue(logs.isEmpty())
     }
+
+    @Test
+    fun `rewrites stored absolute paths onto the new root`() {
+        val internalBase = temporaryFolder.newFolder("internal")
+        val externalBase = temporaryFolder.newFolder("external")
+        val root = temporaryFolder.newFolder("chosen")
+
+        val oldModDir = File(internalBase, "profiles/default/mods/ExampleMod")
+        oldModDir.mkdirs()
+        File(oldModDir, ".dml_mod.json").writeText(
+            """
+            {
+              "modId": "ExampleMod",
+              "installPath": "${oldModDir.absolutePath}",
+              "sourceType": "archive"
+            }
+            """.trimIndent()
+        )
+
+        val installedMods = File(externalBase, "state/profiles/default/installed_mods.json")
+        installedMods.parentFile?.mkdirs()
+        installedMods.writeText(
+            """
+            [
+              {
+                "id": "ExampleMod",
+                "installPath": "${oldModDir.absolutePath}",
+                "enabled": true
+              }
+            ]
+            """.trimIndent()
+        )
+
+        migrator(internalBase, externalBase).migrateInto(root, previousRoot = null)
+
+        val newModPath = File(root, "profiles/default/mods/ExampleMod").absolutePath
+        val recordText = File(root, "profiles/default/mods/ExampleMod/.dml_mod.json").readText()
+        val modsText = File(root, "state/profiles/default/installed_mods.json").readText()
+
+        assertTrue("record should point at the new root", recordText.contains(newModPath))
+        assertFalse("record should not keep the old base", recordText.contains(oldModDir.absolutePath))
+        assertTrue("installed mods should point at the new root", modsText.contains(newModPath))
+        assertFalse("installed mods should not keep the old base", modsText.contains(oldModDir.absolutePath))
+    }
 }

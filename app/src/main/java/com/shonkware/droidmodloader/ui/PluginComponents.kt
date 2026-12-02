@@ -113,24 +113,23 @@ fun PluginRow(
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DmlButtons.Secondary(
-                    text = if (plugin.enabled) "Disable" else "Enable",
-                    enabled = !plugin.locked,
-                    onClick = { onTogglePlugin(plugin.normalizedPath) }
-                )
+            if (!plugin.locked) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DmlButtons.Secondary(
+                        text = if (plugin.enabled) "Disable" else "Enable",
+                        onClick = { onTogglePlugin(plugin.normalizedPath) }
+                    )
 
-                DmlButtons.Secondary(
-                    text = "Up",
-                    enabled = !plugin.locked,
-                    onClick = { onMovePluginUp(plugin.normalizedPath) }
-                )
+                    DmlButtons.Secondary(
+                        text = "Up",
+                        onClick = { onMovePluginUp(plugin.normalizedPath) }
+                    )
 
-                DmlButtons.Secondary(
-                    text = "Down",
-                    enabled = !plugin.locked,
-                    onClick = { onMovePluginDown(plugin.normalizedPath) }
-                )
+                    DmlButtons.Secondary(
+                        text = "Down",
+                        onClick = { onMovePluginDown(plugin.normalizedPath) }
+                    )
+                }
             }
         }
     }

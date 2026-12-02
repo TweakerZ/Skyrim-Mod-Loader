@@ -82,7 +82,9 @@ internal class PluginSynchronizationWorkflow(
             .map { official ->
                 official.copy(
                     enabled = true,
-                    locked = true,
+                    // Keep the rule-based lock so the five core game files are
+                    // locked while optional HighRes texture packs stay moveable.
+                    locked = official.locked,
                     filePresentInDataFolder = true
                 )
             }

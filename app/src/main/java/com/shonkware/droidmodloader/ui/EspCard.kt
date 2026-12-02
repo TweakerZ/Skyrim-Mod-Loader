@@ -67,6 +67,7 @@ fun EspCard(
 
             Text(
                 text = "ESP/ESM/ESL plugins. Tick to enable/disable; use Up/Down to reorder. " +
+                    "Locked game files cannot be changed. " +
                     "Changes apply when you tap Save Order.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -176,12 +177,15 @@ private fun CompactPluginRow(
                     )
                 }
 
-                TextButton(onClick = { expanded = !expanded }, enabled = enabled) {
+                TextButton(
+                    onClick = { expanded = !expanded },
+                    enabled = enabled && !plugin.locked
+                ) {
                     Text(if (expanded) "Less" else "More")
                 }
             }
 
-            if (expanded) {
+            if (expanded && !plugin.locked) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DmlButtons.Secondary(
                         text = "Up",

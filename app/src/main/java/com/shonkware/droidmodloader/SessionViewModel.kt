@@ -455,6 +455,8 @@ internal class SessionViewModel @JvmOverloads constructor(
         val mutable = pendingEspPlugins.toMutableList()
         val index = mutable.indexOfFirst { it.normalizedPath == normalizedPath }
         if (index == -1) return
+        // Locked official plugins are not user-toggleable.
+        if (mutable[index].locked) return
         mutable[index] = mutable[index].copy(enabled = !mutable[index].enabled)
         pendingEspPlugins = mutable
         refreshPendingEspHasChanges()

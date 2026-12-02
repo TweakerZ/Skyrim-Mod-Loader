@@ -59,6 +59,11 @@ internal class PluginManagementService(
     }
 
 
+    fun applyOfficialPluginRules(gameId: String, plugins: List<PluginEntry>): List<PluginEntry> {
+        return gamePluginRules.applyOfficialRules(gameId, plugins)
+    }
+
+
     fun getCurrentPlugins(): List<PluginEntry> {
         val saved = loadPlugins().sortedBy { it.priority }
         return if (saved.isNotEmpty()) {
