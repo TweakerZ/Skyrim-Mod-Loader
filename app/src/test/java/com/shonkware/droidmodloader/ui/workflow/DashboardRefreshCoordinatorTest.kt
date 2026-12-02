@@ -14,7 +14,7 @@ class DashboardRefreshCoordinatorTest {
         )
         val coordinator = DashboardRefreshCoordinator(
             state = state,
-            buildResult = {
+            buildResult = { _ ->
                 DashboardRefreshResult(
                     mods = emptyList(),
                     plugins = emptyList(),
@@ -35,13 +35,51 @@ class DashboardRefreshCoordinatorTest {
         assertEquals(flags, state.visibleModFlags)
         assertEquals(listOf("ui", "Dashboard refreshed."), events)
     }
+
+    @Test
+    fun `base snapshot is published before content indexing finishes`() {
+        val state = MutableMainActivityUiState()
+        var summaryAtBase = ""
+        val coordinator = DashboardRefreshCoordinator(
+            state = state,
+            buildResult = { onBaseReady ->
+                onBaseReady(
+                    DashboardRefreshResult(
+                        mods = emptyList(),
+                        plugins = emptyList(),
+                        modContentIndexes = emptyMap(),
+                        modFlags = emptyMap(),
+                        summaryText = "base"
+                    )
+                )
+                // With a synchronous dispatcher the base is already visible here.
+                summaryAtBase = state.summaryText
+                DashboardRefreshResult(
+                    mods = emptyList(),
+                    plugins = emptyList(),
+                    modContentIndexes = emptyMap(),
+                    modFlags = mapOf("mod" to setOf(ModFlag.NO_VALID_GAME_DATA)),
+                    summaryText = "full"
+                )
+            },
+            runOnUiThread = { it() },
+            appendLog = {}
+        )
+
+        coordinator.refresh()
+
+        assertEquals("base", summaryAtBase)
+        assertEquals("full", state.summaryText)
+        assertEquals(mapOf("mod" to setOf(ModFlag.NO_VALID_GAME_DATA)), state.visibleModFlags)
+    }
+
     @Test
     fun `queued result for an old profile is not published`() {
         val state = MutableMainActivityUiState().apply { activeProfileId = "a"; summaryText = "existing" }
         val queued = mutableListOf<() -> Unit>()
         val log = mutableListOf<String>()
         val coordinator = DashboardRefreshCoordinator(state,
-            { DashboardRefreshResult(emptyList(), emptyList(), emptyMap(), emptyMap(), "old") },
+            { _ -> DashboardRefreshResult(emptyList(), emptyList(), emptyMap(), emptyMap(), "old") },
             { queued += it }, log::add)
         coordinator.refresh()
         state.activeProfileId = "b"
@@ -56,7 +94,7 @@ class DashboardRefreshCoordinatorTest {
         val queued = mutableListOf<() -> Unit>()
         var builds = 0
         val coordinator = DashboardRefreshCoordinator(state,
-            { DashboardRefreshResult(emptyList(), emptyList(), emptyMap(), emptyMap(), "build-${++builds}") },
+            { _ -> DashboardRefreshResult(emptyList(), emptyList(), emptyMap(), emptyMap(), "build-${++builds}") },
             { queued += it }, {})
         coordinator.refresh()
         state.activeProfileId = "b"
@@ -72,7 +110,7 @@ class DashboardRefreshCoordinatorTest {
         val state = MutableMainActivityUiState().apply { summaryText = "existing" }
         val coordinator = DashboardRefreshCoordinator(
             state = state,
-            buildResult = { null },
+            buildResult = { _ -> null },
             runOnUiThread = { it() },
             appendLog = {}
         )

@@ -154,7 +154,6 @@ internal class ArchiveImportExecutionWorkflow(
     private val appendLog: (String) -> Unit,
     private val appendError: (String, Throwable?) -> Unit,
     private val updateLastOperationStatus: (String) -> Unit,
-    private val refreshDashboard: () -> Unit,
     private val updateArchiveImportInProgress:
         (Boolean) -> Unit,
     private val archiveFormatProbe:
@@ -385,8 +384,6 @@ internal class ArchiveImportExecutionWorkflow(
             )
 
             updateArchiveImportInProgress(false)
-
-            refreshDashboard()
 
             appendLog(
                 "----- Import Archive Workflow End -----"

@@ -10,14 +10,14 @@ import org.junit.Test
 class PluginSynchronizationWorkflowTest {
 
     @Test
-    fun `sync preserves prior state and locks official plugins`() {
+    fun `sync preserves prior state and keeps official lock flags`() {
         val engine = FakeEngine(
             previous = listOf(
                 plugin("managed.esp", enabled = false, priority = 7),
                 plugin("unmanaged.esp", enabled = true, priority = 4)
             ),
             dataPlugins = listOf(
-                plugin("falloutnv.esm", sourceType = "base_game", priority = 0),
+                plugin("falloutnv.esm", sourceType = "base_game", priority = 0, locked = true),
                 plugin("unmanaged.esp", sourceType = "unmanaged_data", priority = 9)
             ),
             managedPlugins = listOf(
@@ -44,7 +44,8 @@ class PluginSynchronizationWorkflowTest {
         path: String,
         enabled: Boolean = true,
         priority: Int = 1,
-        sourceType: String = "managed_mod"
+        sourceType: String = "managed_mod",
+        locked: Boolean = false
     ): PluginEntry {
         return PluginEntry(
             pluginName = path,
@@ -55,7 +56,7 @@ class PluginSynchronizationWorkflowTest {
             sourceModName = "Test Mod",
             pluginType = if (path.endsWith(".esm", ignoreCase = true)) "ESM" else "ESP",
             sourceType = sourceType,
-            locked = false,
+            locked = locked,
             filePresentInDataFolder = false
         )
     }

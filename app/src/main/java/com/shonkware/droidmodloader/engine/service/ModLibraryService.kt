@@ -521,10 +521,9 @@ internal class ModLibraryService(
             enabled = enabled
         )
 
-    // Build the index during install so first deploy after import does not need
-    // to hash the entire mod again.
-        modFileIndexService.rebuildIndex(installedMod)
-
+        // Hashing every installed file is deferred: the file index is built on
+        // demand when a deploy or inspection first needs it, so the install
+        // dialog closes as soon as the files are written.
         return installedMod
     }
 

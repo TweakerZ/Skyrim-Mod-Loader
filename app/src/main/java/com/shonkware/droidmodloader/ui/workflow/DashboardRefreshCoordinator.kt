@@ -6,32 +6,82 @@ import java.util.concurrent.atomic.AtomicLong
 
 internal class DashboardRefreshCoordinator(
     private val state: MainActivityUiState,
-    private val buildResult: () -> DashboardRefreshResult?,
+    private val buildResult: ((DashboardRefreshResult) -> Unit) -> DashboardRefreshResult?,
     private val runOnUiThread: (() -> Unit) -> Unit,
-    private val appendLog: (String) -> Unit
+    private val appendLog: (String) -> Unit,
+    /**
+     * Runs the (potentially slow) refresh build. Production passes a background
+     * dispatcher so an install never waits for content indexing; tests use the
+     * default synchronous dispatcher.
+     */
+    private val dispatch: ((() -> Unit) -> Unit) = { it() }
 ) {
     private val refreshRevision = AtomicLong()
 
-    /** True means facts were collected and publication was scheduled, not that a queued result won. */
+    /**
+     * Schedules a refresh. The mod and plugin lists are published as soon as the
+     * engine has read them (before content indexing and health collection), so a
+     * freshly installed mod appears immediately. Returns true once the refresh
+     * has been dispatched, not once it has finished.
+     */
     fun refresh(): Boolean {
         val revision = refreshRevision.incrementAndGet()
         val context = state.deploymentHealthContextKey()
-        val result = buildResult() ?: return false
-        runOnUiThread {
-            if (revision != refreshRevision.get() || context != state.deploymentHealthContextKey()) return@runOnUiThread
-            state.deploymentHealth = result.deploymentHealth
-            state.deploymentHealthContext = context
-            state.visibleMods = result.mods
-            state.visiblePlugins = result.plugins
-            state.pendingEspPlugins = mergePendingEspPlugins(state.pendingEspPlugins, result.plugins,
-                state.pendingEspHasChanges)
-            state.visibleModContentIndexes = result.modContentIndexes
-            state.visibleModFlags = result.modFlags
-            state.visibleModOverlaps = result.modOverlaps
-            state.summaryText = result.summaryText
-            appendLog("Dashboard refreshed.")
+        dispatch {
+            if (revision != refreshRevision.get()) return@dispatch
+            val result = buildResult { base ->
+                runOnUiThread {
+                    if (revision != refreshRevision.get() ||
+                        context != state.deploymentHealthContextKey()
+                    ) {
+                        return@runOnUiThread
+                    }
+                    publishBase(base)
+                }
+            } ?: return@dispatch
+            runOnUiThread {
+                if (revision != refreshRevision.get() ||
+                    context != state.deploymentHealthContextKey()
+                ) {
+                    return@runOnUiThread
+                }
+                publish(result)
+            }
         }
         return true
+    }
+
+    /**
+     * Publishes the cheap part of a refresh: the mod and plugin lists and the
+     * summary. Content indexes, flags, overlaps and deployment health are left
+     * untouched until the full result arrives.
+     */
+    private fun publishBase(result: DashboardRefreshResult) {
+        state.visibleMods = result.mods
+        state.visiblePlugins = result.plugins
+        state.pendingEspPlugins = mergePendingEspPlugins(
+            state.pendingEspPlugins,
+            result.plugins,
+            state.pendingEspHasChanges
+        )
+        state.summaryText = result.summaryText
+    }
+
+    private fun publish(result: DashboardRefreshResult) {
+        state.deploymentHealth = result.deploymentHealth
+        state.deploymentHealthContext = state.deploymentHealthContextKey()
+        state.visibleMods = result.mods
+        state.visiblePlugins = result.plugins
+        state.pendingEspPlugins = mergePendingEspPlugins(
+            state.pendingEspPlugins,
+            result.plugins,
+            state.pendingEspHasChanges
+        )
+        state.visibleModContentIndexes = result.modContentIndexes
+        state.visibleModFlags = result.modFlags
+        state.visibleModOverlaps = result.modOverlaps
+        state.summaryText = result.summaryText
+        appendLog("Dashboard refreshed.")
     }
 
     /**

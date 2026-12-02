@@ -1639,10 +1639,6 @@ internal class SessionViewModel @JvmOverloads constructor(
                     if (!active) advanceArchiveImportQueue()
                 }
             },
-            refreshDashboard = {
-                dashboardRefreshCoordinator.refresh()
-                archiveBrowserWorkflow.refreshIfOpen()
-            },
             inspectionPublisher = { sourcePath ->
                 val context = admittedOperationContext.get()
                 archiveBrowserWorkflow.captureInspectionPublisher(
@@ -1719,10 +1715,14 @@ internal class SessionViewModel @JvmOverloads constructor(
         )
     }
 
+    private val dashboardRefreshExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { task ->
+        Thread(task, "sml-dashboard-refresh").apply { isDaemon = true }
+    }
+
     private val dashboardRefreshCoordinator by lazy {
         DashboardRefreshCoordinator(
             state = this,
-            buildResult = {
+            buildResult = { onBaseReady ->
                 captureOnUiThread { refreshPortFolderState() }
                 val (profileId, gameId, engine) = captureOnUiThread {
                     Triple(activeProfileId.orEmpty(), selectedGameId, profileScopedEngineFactory.create(prepareDirectories = false))
@@ -1731,7 +1731,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                     val result = dashboardRefreshWorkflow.build(
                         engine = DashboardRefreshEngineAdapter(engine), selectedGameId = gameId,
                         profileId = profileId, observation = integrityObservation.get(),
-                        portFolderPath = portFolderPath
+                        portFolderPath = portFolderPath,
+                        onBaseReady = onBaseReady
                     )
                     runOnUiThread {
                         if (pendingEspPlugins.isEmpty() && result.plugins.isNotEmpty()) {
@@ -1743,7 +1744,8 @@ internal class SessionViewModel @JvmOverloads constructor(
                 }
             },
             runOnUiThread = { action -> runOnUiThread(action) },
-            appendLog = operationReporter::appendLog
+            appendLog = operationReporter::appendLog,
+            dispatch = { task -> dashboardRefreshExecutor.execute(task) }
         )
     }
 
@@ -2140,6 +2142,7 @@ internal class SessionViewModel @JvmOverloads constructor(
         if (pendingInstallerWorkflowOwner.isInitialized()) {
             pendingInstallerWorkflow.cancelActiveInstall()
         }
+        dashboardRefreshExecutor.shutdown()
         super.onCleared()
     }
 

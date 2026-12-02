@@ -57,7 +57,13 @@ internal class DashboardRefreshWorkflow {
         selectedGameId: String,
         profileId: String = "",
         observation: ScopedIntegrityObservation? = null,
-        portFolderPath: String? = null
+        portFolderPath: String? = null,
+        /**
+         * Called with the mod and plugin lists as soon as they are read, before
+         * content indexing and health collection. Lets the UI show a new mod
+         * immediately instead of waiting for the slow enrichment.
+         */
+        onBaseReady: (DashboardRefreshResult) -> Unit = {}
     ): DashboardRefreshResult {
         val mods = engine.getCurrentMods().sortedBy { it.priority }
         val plugins = engine.applyOfficialPluginRules(
@@ -79,6 +85,17 @@ internal class DashboardRefreshWorkflow {
             appendLine("State source: $stateSourceText")
             appendLine("Highest priority mod: $highestPriorityMod")
         }
+
+        onBaseReady(
+            DashboardRefreshResult(
+                mods = mods,
+                plugins = plugins,
+                modContentIndexes = emptyMap(),
+                modFlags = emptyMap(),
+                summaryText = summary
+            )
+        )
+
         val contentIndexes = mods.associate { mod ->
             mod.id to engine.indexModContent(mod)
         }

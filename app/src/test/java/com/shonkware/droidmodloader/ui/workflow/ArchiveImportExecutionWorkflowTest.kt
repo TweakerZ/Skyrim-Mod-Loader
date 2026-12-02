@@ -173,10 +173,6 @@ class ArchiveImportExecutionWorkflowTest {
                 "RESULT: CANCELLED"
             )
         )
-        assertEquals(
-            1,
-            harness.refreshCount
-        )
 
         harness.workflow.cancelImport()
 
@@ -248,10 +244,6 @@ class ArchiveImportExecutionWorkflowTest {
         )
         assertTrue(
             harness.failures.isEmpty()
-        )
-        assertEquals(
-            1,
-            harness.refreshCount
         )
 
         harness.workflow.cancelImport()
@@ -604,7 +596,6 @@ class ArchiveImportExecutionWorkflowTest {
         val statuses =
             mutableListOf<String>()
 
-        var refreshCount = 0
         var shownPrepared:
                 PreparedArchiveInstall? = null
         var shownArchiveRecordId:
@@ -680,9 +671,6 @@ class ArchiveImportExecutionWorkflowTest {
                 },
                 updateArchiveImportInProgress = { active ->
                     importActiveStates.add(active)
-                },
-                refreshDashboard = {
-                    refreshCount++
                 },
                 inspectionPublisher = { { report -> inspections.add(report); Unit } },
                 clock = { 9999L }
