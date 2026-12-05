@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +30,6 @@ import androidx.compose.ui.res.painterResource
 import com.shonkware.droidmodloader.attention.AppAttention
 import com.shonkware.droidmodloader.attention.AppAttentionAction
 import com.shonkware.droidmodloader.attention.AppAttentionId
-import com.shonkware.droidmodloader.engine.companion.CompanionToolState
 import com.shonkware.droidmodloader.engine.deploy.health.DeploymentHealth
 import com.shonkware.droidmodloader.engine.deploy.health.DeploymentRecoveryFact
 import com.shonkware.droidmodloader.engine.flags.ModFlag
@@ -56,6 +54,7 @@ import com.skyrimsuite.ui.SuiteBarAction
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuiteDetailRow
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteSectionHeader
 import com.skyrimsuite.ui.SuiteSettingsSheet
@@ -63,7 +62,6 @@ import com.skyrimsuite.ui.SuiteSettingsSheet
 data class DashboardUiState(
     val appName: String,
     val versionLabel: String,
-    val companionTools: List<CompanionToolState> = emptyList(),
     val developerModeEnabled: Boolean,
     val lastOperationStatus: String,
     val toast: UiToast? = null,
@@ -142,8 +140,6 @@ data class DashboardUiState(
 
 data class DashboardActions(
     val onVersionTap: () -> Unit,
-    val onOpenCompanionTool: (String) -> Unit = {},
-    val onOpenCompanionToolPage: (String) -> Unit = {},
     val onInstallMod: () -> Unit,
     val onChooseArchiveFolder: () -> Unit,
     val onDismissArchiveFolderSetup: () -> Unit,
@@ -404,12 +400,6 @@ private fun MainDashboardScreen(
         onDismiss = { settingsVisible = false },
         title = "Advanced settings"
     ) {
-        CompanionToolsCard(
-            tools = state.companionTools,
-            onOpenTool = actions.onOpenCompanionTool,
-            onOpenToolPage = actions.onOpenCompanionToolPage
-        )
-
         DeploymentSettingsCard(
             selectedDataPathText = state.selectedDataPathText,
             selectedRootPathText = state.selectedRootPathText,
@@ -448,7 +438,7 @@ private fun MainDashboardScreen(
     }
 
     if (state.showDeployRecoveryDialog) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = actions.onCloseDeployRecoveryDetails,
             title = {
                 Text("Recovery Details")
@@ -595,7 +585,7 @@ fun DroidModLoaderScreen(
     }
 
     if (state.showForceFullRedeployConfirmDialog) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = actions.onCancelForceFullRedeploy,
             title = {
                 Text("Force Full Redeploy")
