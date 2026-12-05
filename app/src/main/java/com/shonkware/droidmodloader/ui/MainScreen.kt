@@ -405,11 +405,16 @@ private fun MainDashboardScreen(
             selectedRootPathText = state.selectedRootPathText,
             portFolderPath = state.portFolderPath,
             portFolderValidationMessage = state.portFolderValidationMessage,
-            onPickTargetFolder = actions.onPickTargetFolder,
-            onSaveSettings = actions.onSaveSettings
+            onPickTargetFolder = actions.onPickTargetFolder
         )
 
-        SuiteDetailRow("Version", state.versionLabel)
+        // Tapping the version keeps the hidden developer-tools unlock without a
+        // misleading "App info" button.
+        SuiteDetailRow(
+            "Version",
+            state.versionLabel,
+            modifier = Modifier.clickable { actions.onVersionTap() }
+        )
 
         SuiteDetailRow(
             "Mod storage",
@@ -421,15 +426,6 @@ private fun MainDashboardScreen(
             onClick = {
                 settingsVisible = false
                 actions.onOpenStagingFolderPicker()
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        DmlButtons.Secondary(
-            text = "App info & developer options",
-            onClick = {
-                settingsVisible = false
-                actions.onVersionTap()
             },
             modifier = Modifier.fillMaxWidth()
         )
