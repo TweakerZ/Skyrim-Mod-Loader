@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,6 +39,8 @@ import com.shonkware.droidmodloader.ui.archive.ArchiveBrowserUiItem
 import com.shonkware.droidmodloader.ui.archive.ArchiveBrowserUiState
 import com.shonkware.droidmodloader.ui.theme.DmlColors
 import com.shonkware.droidmodloader.ui.theme.DmlDefaults
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+import com.skyrimsuite.ui.SuiteScaledContainer
 import java.util.Locale
 
 @Composable
@@ -47,7 +48,7 @@ fun ArchiveFolderSetupDialog(
     onChooseFolder: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text("Choose your mod archive folder")
@@ -117,131 +118,133 @@ fun ArchiveLibraryPanelDialog(
             usePlatformDefaultWidth = false
         )
     ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.97f)
-                .fillMaxHeight(0.94f)
-                .padding(8.dp),
-            colors = DmlDefaults.panelCardColors(),
-            border = BorderStroke(1.dp, DmlColors.BorderDim)
-        ) {
-            Column(
+        SuiteScaledContainer {
+            Card(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxWidth(0.97f)
+                    .fillMaxHeight(0.94f)
+                    .padding(8.dp),
+                colors = DmlDefaults.panelCardColors(),
+                border = BorderStroke(1.dp, DmlColors.BorderDim)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "Archive Library",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = buildArchiveFolderSummary(state),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = onRefresh,
+                                enabled = controlsEnabled,
+                                modifier = Modifier.semantics {
+                                    contentDescription = "Refresh archive list"
+                                }
+                            ) {
+                                Text(
+                                    text = "↻",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+
+                            TextButton(
+                                onClick = onChangeFolder,
+                                enabled = controlsEnabled
+                            ) {
+                                Text("Folder")
+                            }
+
+                            if (archiveImportInProgress) {
+                                TextButton(
+                                    onClick = onCancelArchiveImport
+                                ) {
+                                    Text("Cancel Import")
+                                }
+                            } else {
+                                Button(onClick = onClose) {
+                                    Text("Close")
+                                }
+                            }
+                        }
+                    }
+
+                    if (lastOperationStatus.isNotBlank()) {
                         Text(
-                            text = "Archive Library",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = buildArchiveFolderSummary(state),
+                            text = lastOperationStatus,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    if (state.isLoading) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TextButton(
-                            onClick = onRefresh,
-                            enabled = controlsEnabled,
-                            modifier = Modifier.semantics {
-                                contentDescription = "Refresh archive list"
-                            }
-                        ) {
-                            Text(
-                                text = "↻",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
-
-                        TextButton(
-                            onClick = onChangeFolder,
-                            enabled = controlsEnabled
-                        ) {
-                            Text("Folder")
-                        }
-
-                        if (archiveImportInProgress) {
+                        item(key = "archive-cleanup") {
                             TextButton(
-                                onClick = onCancelArchiveImport
+                                enabled = controlsEnabled,
+                                onClick = { showCleanupConfirmation = true }
                             ) {
-                                Text("Cancel Import")
-                            }
-                        } else {
-                            Button(onClick = onClose) {
-                                Text("Close")
+                                Text("Remove Old SML Copies…")
                             }
                         }
-                    }
-                }
-
-                if (lastOperationStatus.isNotBlank()) {
-                    Text(
-                        text = lastOperationStatus,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-                if (state.isLoading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item(key = "archive-cleanup") {
-                        TextButton(
-                            enabled = controlsEnabled,
-                            onClick = { showCleanupConfirmation = true }
-                        ) {
-                            Text("Remove Old SML Copies…")
-                        }
-                    }
-                    item(key = "archive-search") {
-                        OutlinedTextField(
-                            value = searchText,
-                            onValueChange = onSearchTextChanged,
-                            label = { Text("Search archives") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    state.errorMessage?.let { errorMessage ->
-                        item(key = "archive-error") {
-                            Text(
-                                text = errorMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
+                        item(key = "archive-search") {
+                            OutlinedTextField(
+                                value = searchText,
+                                onValueChange = onSearchTextChanged,
+                                label = { Text("Search archives") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                    }
-                    state.inspection?.let { report ->
-                        item(key = "archive-inspection") { ArchiveInspectionSummary(report) }
-                    }
-                    if (filteredItems.isEmpty()) {
-                        item {
-                            Text(buildArchiveEmptyMessage(state, searchText), style = MaterialTheme.typography.bodyMedium)
+                        state.errorMessage?.let { errorMessage ->
+                            item(key = "archive-error") {
+                                Text(
+                                    text = errorMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
-                    }
-                    items(items = filteredItems, key = { item -> item.stableId }) { item ->
-                        ArchiveLibraryRow(
-                            item = item,
-                            operationInProgress = !controlsEnabled,
-                            onInstallArchive = onInstallArchive
-                        )
+                        state.inspection?.let { report ->
+                            item(key = "archive-inspection") { ArchiveInspectionSummary(report) }
+                        }
+                        if (filteredItems.isEmpty()) {
+                            item {
+                                Text(buildArchiveEmptyMessage(state, searchText), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        items(items = filteredItems, key = { item -> item.stableId }) { item ->
+                            ArchiveLibraryRow(
+                                item = item,
+                                operationInProgress = !controlsEnabled,
+                                onInstallArchive = onInstallArchive
+                            )
+                        }
                     }
                 }
             }
@@ -249,7 +252,7 @@ fun ArchiveLibraryPanelDialog(
     }
 
     if (showCleanupConfirmation) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = { showCleanupConfirmation = false },
             title = { Text("Remove old SML archive copies?") },
             text = {

@@ -30,6 +30,7 @@ import com.shonkware.droidmodloader.engine.index.ModContentIndex
 import com.shonkware.droidmodloader.engine.index.ModOverlapSummary
 import com.shonkware.droidmodloader.engine.model.Mod
 import com.shonkware.droidmodloader.engine.model.PluginEntry
+import com.skyrimsuite.ui.SuiteScaledContainer
 
 @Composable
 fun ModsPanelDialog(
@@ -51,67 +52,69 @@ fun ModsPanelDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.97f)
-                .fillMaxHeight(0.94f)
-                .padding(8.dp)
-        ) {
-            Column(
+        SuiteScaledContainer {
+            Card(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxWidth(0.97f)
+                    .fillMaxHeight(0.94f)
+                    .padding(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Mods",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Mods",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onOpenOverwriteFolder) {
-                            Text("Overwrite")
-                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onOpenOverwriteFolder) {
+                                Text("Overwrite")
+                            }
 
-                        Button(onClick = onClose) {
-                            Text("Close")
+                            Button(onClick = onClose) {
+                                Text("Close")
+                            }
                         }
                     }
-                }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    itemsIndexed(
-                        items = mods,
-                        key = { _, mod -> mod.id }
-                    ) { _, mod ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                CompactModRow(
-                                    mod = mod,
-                                    contentIndex = modContentIndexes[mod.id],
-                                    flags = modFlags[mod.id].orEmpty(),
-                                    overlap = modOverlaps[mod.id] ?: ModOverlapSummary(),
-                                    maxPosition = mods.size,
-                                    onToggleMod = onToggleMod,
-                                    onMoveModUp = onMoveModUp,
-                                    onMoveModDown = onMoveModDown,
-                                    onMoveModToPosition = onMoveModToPosition,
-                                    onDeleteMod = onDeleteMod,
-                                    onViewModFiles = onViewModFiles
-                                )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        itemsIndexed(
+                            items = mods,
+                            key = { _, mod -> mod.id }
+                        ) { _, mod ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    CompactModRow(
+                                        mod = mod,
+                                        contentIndex = modContentIndexes[mod.id],
+                                        flags = modFlags[mod.id].orEmpty(),
+                                        overlap = modOverlaps[mod.id] ?: ModOverlapSummary(),
+                                        maxPosition = mods.size,
+                                        onToggleMod = onToggleMod,
+                                        onMoveModUp = onMoveModUp,
+                                        onMoveModDown = onMoveModDown,
+                                        onMoveModToPosition = onMoveModToPosition,
+                                        onDeleteMod = onDeleteMod,
+                                        onViewModFiles = onViewModFiles
+                                    )
+                                }
                             }
                         }
                     }
@@ -134,54 +137,56 @@ fun PluginsPanelDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.97f)
-                .fillMaxHeight(0.94f)
-                .padding(8.dp)
-        ) {
-            Column(
+        SuiteScaledContainer {
+            Card(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxWidth(0.97f)
+                    .fillMaxHeight(0.94f)
+                    .padding(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Plugins",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Plugins",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                    Button(onClick = onClose) {
-                        Text("Close")
+                        Button(onClick = onClose) {
+                            Text("Close")
+                        }
                     }
-                }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    itemsIndexed(
-                        items = plugins,
-                        key = { _, plugin -> plugin.normalizedPath }
-                    ) { _, plugin ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                PluginRow(
-                                    plugin = plugin,
-                                    onTogglePlugin = onTogglePlugin,
-                                    onMovePluginUp = onMovePluginUp,
-                                    onMovePluginDown = onMovePluginDown
-                                )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        itemsIndexed(
+                            items = plugins,
+                            key = { _, plugin -> plugin.normalizedPath }
+                        ) { _, plugin ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    PluginRow(
+                                        plugin = plugin,
+                                        onTogglePlugin = onTogglePlugin,
+                                        onMovePluginUp = onMovePluginUp,
+                                        onMovePluginDown = onMovePluginDown
+                                    )
+                                }
                             }
                         }
                     }

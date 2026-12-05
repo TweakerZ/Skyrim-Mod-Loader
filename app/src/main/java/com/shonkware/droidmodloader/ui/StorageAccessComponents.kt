@@ -1,15 +1,15 @@
 package com.shonkware.droidmodloader.ui
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
 
 @Composable
 fun AllFilesAccessDialog(
     onOpenSettings: () -> Unit
 ) {
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = {},
         title = {
             Text("Storage Access Required")
@@ -35,7 +35,7 @@ fun StagingFolderSetupDialog(
     onChooseFolder: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text("Choose Mod Storage Folder")

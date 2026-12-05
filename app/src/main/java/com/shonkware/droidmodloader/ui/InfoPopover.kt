@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.skyrimsuite.ui.SuiteScaledContainer
 import kotlinx.coroutines.delay
 
 private data class InfoPopoverEntry(val identity: Any, val text: String, val anchor: Rect)
@@ -94,16 +95,18 @@ fun InfoPopoverHost(modifier: Modifier = Modifier, content: @Composable () -> Un
                         dismissOnBackPress = false, dismissOnClickOutside = false
                     )
                 ) {
-                    Surface(
-                        modifier = Modifier.widthIn(max = 320.dp).padding(8.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        shadowElevation = 4.dp
-                    ) {
-                        Text(entry.text, modifier = Modifier.padding(12.dp),
-                            color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                    SuiteScaledContainer {
+                        Surface(
+                            modifier = Modifier.widthIn(max = 320.dp).padding(8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shadowElevation = 4.dp
+                        ) {
+                            Text(entry.text, modifier = Modifier.padding(12.dp),
+                                color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }

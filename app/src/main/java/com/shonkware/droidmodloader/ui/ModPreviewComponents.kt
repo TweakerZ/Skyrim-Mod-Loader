@@ -28,6 +28,7 @@ import com.shonkware.droidmodloader.engine.index.ModFilePreviewStatus
 import com.shonkware.droidmodloader.engine.overwrite.OverwriteEntry
 import com.shonkware.droidmodloader.ui.theme.DmlColors
 import com.shonkware.droidmodloader.ui.theme.DmlDefaults
+import com.skyrimsuite.ui.SuiteScaledContainer
 
 @Composable
 fun ModFilePreviewDialog(
@@ -40,51 +41,53 @@ fun ModFilePreviewDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.88f)
-                .padding(12.dp)
-        ) {
-            Column(
+        SuiteScaledContainer {
+            Card(
                 modifier = Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .fillMaxWidth(0.94f)
+                    .fillMaxHeight(0.88f)
+                    .padding(12.dp)
             ) {
-                Text(
-                    text = "Files: ${preview.modName}",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Text("Winning files: ${preview.winningFiles.size}")
-                Text("Winners are chosen by mod order; this does not check which files are currently in the game folders.",
-                    style = MaterialTheme.typography.bodySmall)
-                Text("Overwritten: ${preview.overwrittenFiles.size}")
-                Text("Data folder files: ${preview.dataFiles.size}")
-                Text("Game root files: ${preview.gameRootFiles.size}")
-                Text("Plugins: ${preview.pluginFiles.size}")
-                Text("Archives: ${preview.archiveFiles.size}")
-                Text("Config files: ${preview.configFiles.size}")
-
-                if (preview.gameRootFiles.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
-                        text = "This mod contains Game Root files. These deploy to the selected Game Root Folder, not the Data folder.",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "Files: ${preview.modName}",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge
                     )
-                }
 
-                if (preview.folderSummaries.isEmpty()) {
-                    Text("No files found.")
-                } else {
-                    preview.folderSummaries.forEach { summary ->
-                        FolderSummaryRow(summary)
+                    Text("Winning files: ${preview.winningFiles.size}")
+                    Text("Winners are chosen by mod order; this does not check which files are currently in the game folders.",
+                        style = MaterialTheme.typography.bodySmall)
+                    Text("Overwritten: ${preview.overwrittenFiles.size}")
+                    Text("Data folder files: ${preview.dataFiles.size}")
+                    Text("Game root files: ${preview.gameRootFiles.size}")
+                    Text("Plugins: ${preview.pluginFiles.size}")
+                    Text("Archives: ${preview.archiveFiles.size}")
+                    Text("Config files: ${preview.configFiles.size}")
+
+                    if (preview.gameRootFiles.isNotEmpty()) {
+                        Text(
+                            text = "This mod contains Game Root files. These deploy to the selected Game Root Folder, not the Data folder.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
-                }
 
-                Button(onClick = onClose) {
-                    Text("Close")
+                    if (preview.folderSummaries.isEmpty()) {
+                        Text("No files found.")
+                    } else {
+                        preview.folderSummaries.forEach { summary ->
+                            FolderSummaryRow(summary)
+                        }
+                    }
+
+                    Button(onClick = onClose) {
+                        Text("Close")
+                    }
                 }
             }
         }

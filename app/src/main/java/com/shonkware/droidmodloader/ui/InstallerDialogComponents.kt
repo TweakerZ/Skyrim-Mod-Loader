@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -52,6 +51,8 @@ import com.shonkware.droidmodloader.engine.install.InstallerGroupType
 import com.shonkware.droidmodloader.engine.install.InstallerOptionType
 import com.shonkware.droidmodloader.ui.theme.DmlColors
 import com.shonkware.droidmodloader.engine.install.PreparedArchiveInstall
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
+import com.skyrimsuite.ui.SuiteScaledContainer
 
 @Composable
 fun InstallerChoiceDialog(
@@ -68,177 +69,179 @@ fun InstallerChoiceDialog(
     val files = choices.page == InstallerPage.FILES
     var warningsExpanded by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        val focusManager = LocalFocusManager.current
-        val keyboard = LocalSoftwareKeyboardController.current
-        val finishNameInput = { focusManager.clearFocus(); keyboard?.hide(); Unit }
-        val frame = Modifier.widthIn(max = if (editor) 720.dp else 440.dp).fillMaxWidth(0.94f)
-        Card((if (editor) frame.fillMaxHeight(0.90f) else frame).testTag("installer-panel")) {
-            BoxWithConstraints {
-                val wideEditor = editor && maxWidth > 480.dp
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val visibleSteps = prepared.plan.visibleStepNames(selectedOptionIds)
-                    val lastStepIndex = (visibleSteps.size - 1).coerceAtLeast(0)
-                    val stepIndex = choices.currentStepIndex.coerceIn(0, lastStepIndex)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (editor) {
-                            TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.Back) }) { Text("Back") }
+        SuiteScaledContainer {
+            val focusManager = LocalFocusManager.current
+            val keyboard = LocalSoftwareKeyboardController.current
+            val finishNameInput = { focusManager.clearFocus(); keyboard?.hide(); Unit }
+            val frame = Modifier.widthIn(max = if (editor) 720.dp else 440.dp).fillMaxWidth(0.94f)
+            Card((if (editor) frame.fillMaxHeight(0.90f) else frame).testTag("installer-panel")) {
+                BoxWithConstraints {
+                    val wideEditor = editor && maxWidth > 480.dp
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val visibleSteps = prepared.plan.visibleStepNames(selectedOptionIds)
+                        val lastStepIndex = (visibleSteps.size - 1).coerceAtLeast(0)
+                        val stepIndex = choices.currentStepIndex.coerceIn(0, lastStepIndex)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (editor) {
+                                TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.Back) }) { Text("Back") }
+                            }
+                            Text("Install Mod", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            if (wideEditor) InstallerModName(choices.modName, busy, onAction, Modifier.weight(1f))
                         }
-                        Text("Install Mod", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        if (wideEditor) InstallerModName(choices.modName, busy, onAction, Modifier.weight(1f))
-                    }
-                    if (!wideEditor) InstallerModName(choices.modName, busy, onAction, Modifier.fillMaxWidth())
-                    // Early same-name warning: shown on the name page when a mod
-                    // with this name already exists. The replace decision is made
-                    // at Finish via the existing-mod dialog.
-                    if (!editor && choices.existingModWarning) {
-                        Text(
-                            "A mod named “${choices.modName}” already exists. It will be replaced when you finish.",
-                            Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                    if (editor) {
-                        Text(if (files) "Content" else "Install Options", fontWeight = FontWeight.Bold)
-                        LazyColumn(
-                            Modifier.weight(1f).fillMaxWidth()
-                                .border(1.dp, DmlColors.BorderDim, MaterialTheme.shapes.small)
-                                .padding(horizontal = 4.dp)
-                        ) {
-                            if (files) {
-                                item {
-                                    Column(Modifier.padding(8.dp)) {
-                                        Text("Data folder: ${choices.proposal?.rootPath?.ifEmpty { "Archive root" } ?: "Archive root"}",
-                                            style = MaterialTheme.typography.bodySmall)
-                                        TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.Root("")) }) {
-                                            Text("Reset to Archive Root")
+                        if (!wideEditor) InstallerModName(choices.modName, busy, onAction, Modifier.fillMaxWidth())
+                        // Early same-name warning: shown on the name page when a mod
+                        // with this name already exists. The replace decision is made
+                        // at Finish via the existing-mod dialog.
+                        if (!editor && choices.existingModWarning) {
+                            Text(
+                                "A mod named “${choices.modName}” already exists. It will be replaced when you finish.",
+                                Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (editor) {
+                            Text(if (files) "Content" else "Install Options", fontWeight = FontWeight.Bold)
+                            LazyColumn(
+                                Modifier.weight(1f).fillMaxWidth()
+                                    .border(1.dp, DmlColors.BorderDim, MaterialTheme.shapes.small)
+                                    .padding(horizontal = 4.dp)
+                            ) {
+                                if (files) {
+                                    item {
+                                        Column(Modifier.padding(8.dp)) {
+                                            Text("Data folder: ${choices.proposal?.rootPath?.ifEmpty { "Archive root" } ?: "Archive root"}",
+                                                style = MaterialTheme.typography.bodySmall)
+                                            TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.Root("")) }) {
+                                                Text("Reset to Archive Root")
+                                            }
                                         }
                                     }
-                                }
-                                items(choices.rows, key = { it.path }) { row ->
-                                    ManualInstallerEntryRow(row, choices, busy, onAction)
-                                }
-                            } else {
-                                val currentStepName = if (visibleSteps.isNotEmpty()) visibleSteps[stepIndex] else null
-                                val currentStepGroups = prepared.plan
-                                    .resolvedGroups(selectedOptionIds)
-                                    .filter { currentStepName == null || it.stepName == currentStepName }
+                                    items(choices.rows, key = { it.path }) { row ->
+                                        ManualInstallerEntryRow(row, choices, busy, onAction)
+                                    }
+                                } else {
+                                    val currentStepName = if (visibleSteps.isNotEmpty()) visibleSteps[stepIndex] else null
+                                    val currentStepGroups = prepared.plan
+                                        .resolvedGroups(selectedOptionIds)
+                                        .filter { currentStepName == null || it.stepName == currentStepName }
 
-                                val warnings = prepared.plan.warnings
-                                if (warnings.isNotEmpty()) {
-                                    item {
-                                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                            Text(
-                                                if (warningsExpanded) "Hide warnings (${warnings.size})" else "Show warnings (${warnings.size})",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.clickable(enabled = !busy, onClick = { warningsExpanded = !warningsExpanded })
-                                            )
-                                            Spacer(Modifier.weight(1f))
-                                            Text(
-                                                if (warningsExpanded) "▲" else "▼",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.clickable(enabled = !busy, onClick = { warningsExpanded = !warningsExpanded })
-                                            )
+                                    val warnings = prepared.plan.warnings
+                                    if (warnings.isNotEmpty()) {
+                                        item {
+                                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                                Text(
+                                                    if (warningsExpanded) "Hide warnings (${warnings.size})" else "Show warnings (${warnings.size})",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.clickable(enabled = !busy, onClick = { warningsExpanded = !warningsExpanded })
+                                                )
+                                                Spacer(Modifier.weight(1f))
+                                                Text(
+                                                    if (warningsExpanded) "▲" else "▼",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.clickable(enabled = !busy, onClick = { warningsExpanded = !warningsExpanded })
+                                                )
+                                            }
+                                        }
+                                        if (warningsExpanded) {
+                                            items(warnings) { warning ->
+                                                Text(warning, Modifier.padding(8.dp), style = MaterialTheme.typography.bodySmall)
+                                            }
                                         }
                                     }
-                                    if (warningsExpanded) {
-                                        items(warnings) { warning ->
-                                            Text(warning, Modifier.padding(8.dp), style = MaterialTheme.typography.bodySmall)
-                                        }
-                                    }
-                                }
 
-                                if (visibleSteps.size > 1) {
-                                    item {
-                                        Text(
-                                            "Step ${stepIndex + 1} of ${visibleSteps.size}",
-                                            Modifier.padding(8.dp),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                    if (visibleSteps.size > 1) {
+                                        item {
+                                            Text(
+                                                "Step ${stepIndex + 1} of ${visibleSteps.size}",
+                                                Modifier.padding(8.dp),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
-                                }
-                                if (currentStepName?.isNotBlank() == true) {
-                                    item {
-                                        Text(currentStepName ?: "",
-                                            Modifier.padding(8.dp),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold)
+                                    if (currentStepName?.isNotBlank() == true) {
+                                        item {
+                                            Text(currentStepName ?: "",
+                                                Modifier.padding(8.dp),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold)
+                                        }
                                     }
-                                }
-                                currentStepGroups.forEach { group ->
-                                    item { Text(group.name, Modifier.padding(8.dp), fontWeight = FontWeight.Bold) }
-                                    items(group.options, key = { it.id }) { option ->
-                                        val selectAll = group.type == InstallerGroupType.SELECT_ALL
-                                        val checked = option.required ||
-                                                (option.type.isUsable &&
-                                                        (selectAll || option.id in selectedOptionIds))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(checked = checked,
-                                                enabled = !busy && !option.required && option.type.isUsable && !selectAll,
-                                                onCheckedChange = { onToggleOption(option.id) })
-                                            Column(Modifier.weight(1f)) {
-                                                Text(option.name)
-                                                if (option.description.isNotBlank()) Text(option.description,
-                                                    style = MaterialTheme.typography.bodySmall)
-                                                if (option.imagePath.isNotBlank()) {
-                                                    FomodOptionImage(
-                                                        prepared = prepared,
-                                                        imagePath = option.imagePath
-                                                    )
-                                                }
-                                                when {
-                                                    option.type == InstallerOptionType.REQUIRED -> {
-                                                        Text("Required",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.primary)
+                                    currentStepGroups.forEach { group ->
+                                        item { Text(group.name, Modifier.padding(8.dp), fontWeight = FontWeight.Bold) }
+                                        items(group.options, key = { it.id }) { option ->
+                                            val selectAll = group.type == InstallerGroupType.SELECT_ALL
+                                            val checked = option.required ||
+                                                    (option.type.isUsable &&
+                                                            (selectAll || option.id in selectedOptionIds))
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Checkbox(checked = checked,
+                                                    enabled = !busy && !option.required && option.type.isUsable && !selectAll,
+                                                    onCheckedChange = { onToggleOption(option.id) })
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(option.name)
+                                                    if (option.description.isNotBlank()) Text(option.description,
+                                                        style = MaterialTheme.typography.bodySmall)
+                                                    if (option.imagePath.isNotBlank()) {
+                                                        FomodOptionImage(
+                                                            prepared = prepared,
+                                                            imagePath = option.imagePath
+                                                        )
                                                     }
-                                                    option.type == InstallerOptionType.NOT_USABLE -> {
-                                                        Text("Not usable with the current selection",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.error)
+                                                    when {
+                                                        option.type == InstallerOptionType.REQUIRED -> {
+                                                            Text("Required",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.primary)
+                                                        }
+                                                        option.type == InstallerOptionType.NOT_USABLE -> {
+                                                            Text("Not usable with the current selection",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.error)
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                }
-                                if (visibleSteps.isEmpty()) {
-                                    item {
-                                        Text("Choose Files uses the archive contents instead of installer options.",
-                                            Modifier.padding(8.dp), style = MaterialTheme.typography.bodySmall)
+                                    if (visibleSteps.isEmpty()) {
+                                        item {
+                                            Text("Choose Files uses the archive contents instead of installer options.",
+                                                Modifier.padding(8.dp), style = MaterialTheme.typography.bodySmall)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    (choices.error ?: choices.layoutError)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    if (busy && lastOperationStatus.isNotBlank()) Text(lastOperationStatus)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!files) {
-                            TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.ChooseFiles) }) {
-                                Text("Choose Files", maxLines = 1)
+                        (choices.error ?: choices.layoutError)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (busy && lastOperationStatus.isNotBlank()) Text(lastOperationStatus)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!files) {
+                                TextButton(enabled = !busy, onClick = { finishNameInput(); onAction(InstallerDialogAction.ChooseFiles) }) {
+                                    Text("Choose Files", maxLines = 1)
+                                }
                             }
-                        }
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onCancel) { Text("Cancel", maxLines = 1) }
-                        // Step navigation only applies on the options page; the name page
-                        // always installs (advancing to options for choice-requiring plans).
-                        val showStepNav = editor && !files && visibleSteps.size > 1
-                        if (showStepNav && stepIndex < lastStepIndex) {
-                            Button(enabled = !busy && choices.layoutError == null,
-                                onClick = { finishNameInput(); onAction(InstallerDialogAction.StepNext) }) {
-                                Text("Next", maxLines = 1)
-                            }
-                        } else {
-                            Button(enabled = !busy && choices.layoutError == null,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                onClick = { finishNameInput(); onAction(InstallerDialogAction.Install) }) {
-                                Text(if (showStepNav && stepIndex == lastStepIndex) "Finish" else "Install",
-                                    maxLines = 1)
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = onCancel) { Text("Cancel", maxLines = 1) }
+                            // Step navigation only applies on the options page; the name page
+                            // always installs (advancing to options for choice-requiring plans).
+                            val showStepNav = editor && !files && visibleSteps.size > 1
+                            if (showStepNav && stepIndex < lastStepIndex) {
+                                Button(enabled = !busy && choices.layoutError == null,
+                                    onClick = { finishNameInput(); onAction(InstallerDialogAction.StepNext) }) {
+                                    Text("Next", maxLines = 1)
+                                }
+                            } else {
+                                Button(enabled = !busy && choices.layoutError == null,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    onClick = { finishNameInput(); onAction(InstallerDialogAction.Install) }) {
+                                    Text(if (showStepNav && stepIndex == lastStepIndex) "Finish" else "Install",
+                                        maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -247,13 +250,13 @@ fun InstallerChoiceDialog(
         }
     }
     if (choices.showUnrecognized) {
-        AlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
+        SuiteScaledAlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
             text = { Text("This mod's file structure is unrecognized.") },
             confirmButton = { TextButton(onClick = { onAction(InstallerDialogAction.InstallAnyway) }) { Text("Install Anyway") } },
             dismissButton = { TextButton(onClick = { onAction(InstallerDialogAction.DismissConfirmation) }) { Text("Cancel") } })
     }
     if (choices.showExisting) {
-        AlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
+        SuiteScaledAlertDialog(onDismissRequest = { onAction(InstallerDialogAction.DismissConfirmation) },
             title = { Text("A mod named “${choices.modName}” already exists.") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,10 +318,12 @@ private fun ManualInstallerEntryRow(
                         menuOpen = true
                     }) { Text("⋮", fontSize = 22.sp) }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Use as Data Folder") }, onClick = {
-                        menuOpen = false
-                        onAction(InstallerDialogAction.Root(row.path))
-                    })
+                    SuiteScaledContainer {
+                        DropdownMenuItem(text = { Text("Use as Data Folder") }, onClick = {
+                            menuOpen = false
+                            onAction(InstallerDialogAction.Root(row.path))
+                        })
+                    }
                 }
             }
         } else Spacer(Modifier.width(48.dp))

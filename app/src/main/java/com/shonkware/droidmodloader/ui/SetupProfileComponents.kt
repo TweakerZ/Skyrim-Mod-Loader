@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -38,6 +37,7 @@ import com.skyrimsuite.ui.SuiteCard
 import com.skyrimsuite.ui.SuiteChip
 import com.skyrimsuite.ui.SuiteChipTone
 import com.skyrimsuite.ui.SuitePrimaryButton
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
 import com.skyrimsuite.ui.SuiteScreen
 import com.skyrimsuite.ui.SuiteTextField
 
@@ -169,7 +169,7 @@ fun ProfileManagerDialog(
 ) {
     var profilePendingDelete by remember { mutableStateOf<GameProfile?>(null) }
 
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onClose,
         confirmButton = {
             TextButton(onClick = onClose) {
@@ -248,7 +248,7 @@ fun ProfileManagerDialog(
     )
 
     profilePendingDelete?.let { profile ->
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = { profilePendingDelete = null },
             title = {
                 Text("Delete profile?")

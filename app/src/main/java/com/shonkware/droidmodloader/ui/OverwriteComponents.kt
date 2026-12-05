@@ -24,6 +24,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.shonkware.droidmodloader.engine.overwrite.OverwriteEntry
 import com.shonkware.droidmodloader.ui.theme.DmlColors
 import com.shonkware.droidmodloader.ui.theme.DmlDefaults
+import com.skyrimsuite.ui.SuiteScaledContainer
 
 @Composable
 fun OverwriteDialog(
@@ -36,72 +37,74 @@ fun OverwriteDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.88f)
-                .padding(12.dp)
-        ) {
-            Column(
+        SuiteScaledContainer {
+            Card(
                 modifier = Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .fillMaxWidth(0.94f)
+                    .fillMaxHeight(0.88f)
+                    .padding(12.dp)
             ) {
-                Text(
-                    text = "Overwrite Folder",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Files added or changed in the game's Data folder since SML last recorded it.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-
-                Text(message)
-
-                if (!baselineExists) {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
-                        text = "SML has no saved file list for this Data folder yet. It creates one after you choose a game folder.",
+                        text = "Overwrite Folder",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Files added or changed in the game's Data folder since SML last recorded it.",
                         style = MaterialTheme.typography.bodySmall
                     )
-                } else if (entries.isEmpty()) {
-                    Text("No changes found.")
-                } else {
-                    entries.forEach { entry ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = DmlDefaults.raisedCardColors(),
-                            border = BorderStroke(1.dp, DmlColors.BorderDim)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+
+                    Text(message)
+
+                    if (!baselineExists) {
+                        Text(
+                            text = "SML has no saved file list for this Data folder yet. It creates one after you choose a game folder.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else if (entries.isEmpty()) {
+                        Text("No changes found.")
+                    } else {
+                        entries.forEach { entry ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = DmlDefaults.raisedCardColors(),
+                                border = BorderStroke(1.dp, DmlColors.BorderDim)
                             ) {
-                                Text(
-                                    text = "[${entry.status}] ${entry.normalizedPath}",
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Text(
-                                    text = entry.reason,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-
-                                if (entry.sizeBytes != null) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(
-                                        text = "Size: ${entry.sizeBytes} bytes",
+                                        text = "[${entry.status}] ${entry.normalizedPath}",
+                                        fontWeight = FontWeight.Bold
+                                    )
+
+                                    Text(
+                                        text = entry.reason,
                                         style = MaterialTheme.typography.bodySmall
                                     )
+
+                                    if (entry.sizeBytes != null) {
+                                        Text(
+                                            text = "Size: ${entry.sizeBytes} bytes",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                Button(onClick = onClose) {
-                    Text("Close")
+                    Button(onClick = onClose) {
+                        Text("Close")
+                    }
                 }
             }
         }

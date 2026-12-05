@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import com.shonkware.droidmodloader.ui.attention.AppAttentionPresentationMapper
 import com.shonkware.droidmodloader.ui.theme.DmlButtons
 import com.shonkware.droidmodloader.ui.theme.DmlColors
 import com.shonkware.droidmodloader.ui.theme.DmlDefaults
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
 
 @Composable
 fun AppAttentionCard(
@@ -100,7 +100,7 @@ fun AppAttentionPromptDialog(
         return
     }
 
-    AlertDialog(
+    SuiteScaledAlertDialog(
         onDismissRequest = onNotNow,
         title = {
             Text(presentation.title)

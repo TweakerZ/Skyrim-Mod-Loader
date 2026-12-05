@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shonkware.droidmodloader.ui.archive.ArchiveInspectionReport
 import com.shonkware.droidmodloader.engine.install.InstallerType
+import com.skyrimsuite.ui.SuiteScaledAlertDialog
 import java.text.DateFormat
 import java.util.Date
 
@@ -37,7 +37,7 @@ internal fun ArchiveInspectionSummary(report: ArchiveInspectionReport) {
         }
     }
     if (showDetails) {
-        AlertDialog(
+        SuiteScaledAlertDialog(
             onDismissRequest = { showDetails = false },
             title = { Text("Archive details from install attempt") },
             text = {
