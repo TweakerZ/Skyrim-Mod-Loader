@@ -90,7 +90,7 @@ class StagingStorageMigratorTest {
     }
 
     @Test
-    fun `existing destination is preserved and source is left in place`() {
+    fun `merges into an existing destination and moves the source`() {
         val internalBase = temporaryFolder.newFolder("internal")
         val externalBase = temporaryFolder.newFolder("external")
         val root = temporaryFolder.newFolder("chosen")
@@ -104,8 +104,32 @@ class StagingStorageMigratorTest {
 
         migrator(internalBase, externalBase).migrateInto(root, previousRoot = null)
 
+        // Destination-only data is kept, and the source is moved in, not left.
         assertEquals("old", File(root, "profiles/default/mods/Old/b.esp").readText())
-        assertEquals("new", File(internalBase, "profiles/default/mods/New/a.esp").readText())
+        assertEquals("new", File(root, "profiles/default/mods/New/a.esp").readText())
+        assertFalse(File(internalBase, "profiles").exists())
+    }
+
+    @Test
+    fun `source overwrites a same-named file already in the destination`() {
+        val internalBase = temporaryFolder.newFolder("internal")
+        val externalBase = temporaryFolder.newFolder("external")
+        val root = temporaryFolder.newFolder("chosen")
+
+        File(internalBase, "profiles/default/mods/ExampleMod/plugin.esp").apply {
+            parentFile?.mkdirs(); writeText("new-plugin")
+        }
+        File(root, "profiles/default/mods/ExampleMod/plugin.esp").apply {
+            parentFile?.mkdirs(); writeText("stale-plugin")
+        }
+
+        migrator(internalBase, externalBase).migrateInto(root, previousRoot = null)
+
+        assertEquals(
+            "new-plugin",
+            File(root, "profiles/default/mods/ExampleMod/plugin.esp").readText()
+        )
+        assertFalse(File(internalBase, "profiles").exists())
     }
 
     @Test
