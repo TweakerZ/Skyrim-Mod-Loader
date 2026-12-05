@@ -1,5 +1,12 @@
 # Skyrim Mod Loader (Android)
 
+> **This repository is archived.** Development moved to the
+> [Mod Loader 2 repository](https://github.com/TweakerZ/Mod-Loader-2), which now
+> holds **Mod Loader 2** (`com.modloader`) and **Mod Loader Tools**
+> (`com.modloader.tools` — LOOT, Anim, Body and ReSaver in one app). Download the
+> latest builds and file issues there. The existing Skyrim Mod Loader releases on
+> this page remain available.
+
 An Android mod manager for Skyrim Legendary Edition on a static Skyrim LE Android port. A fork of [Droid Mod Loader](https://github.com/CyberShonk/DroidModLoader) (DML) by CyberShonk, adapted to the port's file layout and rebuilt around a Material You interface.
 
 ![Main screen](docs/screenshot-main.png)
